@@ -12,6 +12,8 @@ on:
 # jactionlint ignore=deprecated-node-runtime,missing-timeout
 jobs:
   welcome-comment:
+    # A pull request from a fork gets a read-only token whatever `permissions` asks for, so it can't be commented on.
+    if: github.event_name == 'issues' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       issues: write # post welcome comments on new issues
@@ -66,15 +68,9 @@ jobs:
                 `Sanity reminders: don't paste secrets, tokens, or private project files. Report security vulnerabilities privately rather than in a public issue. If you used AI to write this report, please verify it reflects what you actually observed.`;
             }
 
-            // A PR from a fork gets a read-only token, so its comment is refused with 403; that is not a failure.
-            try {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: issueNumber,
-                body: body
-              });
-            } catch (error) {
-              if (!isPR || error.status !== 403) throw error;
-              core.warning(`Could not comment on the pull request: ${error.message}`);
-            }
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issueNumber,
+              body: body
+            });
